@@ -1,0 +1,51 @@
+---
+- name: Manage PostgreSQL
+  hosts: your_postgresql_servers # Replace with your target host group or IP
+  become: yes # Run tasks with elevated privileges
+
+  vars:
+    pg_version: "16" # Specify the desired PostgreSQL version
+    db_name: "mydatabase"
+    db_user: "myuser"
+    db_password: "securepassword" # Use Ansible Vault for sensitive data in production
+
+  tasks:
+    - name: Install PostgreSQL packages
+      ansible.builtin.package:
+        name:
+          - "postgresql-{{ pg_version }}"
+          - "postgresql-{{ pg_version }}-server"
+          - "python3-psycopg2" # Required for PostgreSQL modules
+        state: present
+
+    - name: Initialize PostgreSQL database (if not already initialized)
+      ansible.builtin.command: "/usr/pgsql-{{ pg_version }}/bin/postgresql-{{ pg_version }}-setup initdb"
+      args:
+        creates: "/var/lib/pgsql/{{ pg_version }}/data/PG_VERSION" # Check if data directory exists
+      when: ansible_os_family == "RedHat" # Adjust path for other OS families
+
+    - name: Start and enable PostgreSQL service
+      ansible.builtin.service:
+        name: "postgresql-{{ pg_version }}"
+        state: started
+        enabled: true
+
+    - name: Create PostgreSQL database
+      community.postgresql.postgresql_db:
+        name: "{{ db_name }}"
+        state: present
+        owner: "{{ db_user }}" # Assign ownership to the new user
+
+    - name: Create PostgreSQL user
+      community.postgresql.postgresql_user:
+        name: "{{ db_user }}"
+        password: "{{ db_password }}"
+        state: present
+        encrypted: true # Store password encrypted in the database
+
+    - name: Grant privileges to user on database
+      community.postgresql.postgresql_privs:
+        database: "{{ db_name }}"
+        roles: "{{ db_user }}"
+        privs: "ALL" # Grant all privileges, adjust as needed
+        type: "database"

@@ -1,0 +1,6 @@
+- name: Test playbook
+  hosts: test
+  tasks:
+    - name: ansible test
+      debug:
+        msg: "ansible 테스트"

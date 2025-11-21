@@ -1,0 +1,15 @@
+---
+- name: Run ifconfig command on remote hosts
+  hosts: all
+  gather_facts: no
+  become: yes
+
+  tasks:
+    - name: Run ifconfig
+      command: ifconfig
+      register: ifconfig_output
+
+    - name: Show ifconfig result
+      debug:
+        var: ifconfig_output.stdout
+
